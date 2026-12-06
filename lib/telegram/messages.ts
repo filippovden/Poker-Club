@@ -170,6 +170,13 @@ export const ADMIN_MENU_LABELS = {
 
 export const ADMIN_MENU_KEYBOARD = [[ADMIN_MENU_LABELS.participants], [ADMIN_MENU_LABELS.search]];
 
+// Inline callbacks arrive in group chats even when Telegram's privacy mode
+// hides ordinary text messages from the bot.
+export const ADMIN_MENU_BUTTONS = [
+  [{ text: ADMIN_MENU_LABELS.participants, callback_data: "admin_participants" }],
+  [{ text: ADMIN_MENU_LABELS.search, callback_data: "admin_find" }],
+];
+
 const STATUS_LABELS: Record<string, string> = {
   pending: "⏳ На рассмотрении",
   approved: "✅ Подтверждена",

@@ -11,6 +11,7 @@ import {
   getTelegramUpdates,
   miniAppUrl,
   sendTelegramMessage,
+  type TelegramInlineKeyboardButton,
   type TelegramUpdate,
 } from "./client";
 import {
@@ -25,7 +26,7 @@ import {
   escapeHtml,
   formatDateOnly,
   formatTimeOnly,
-  ADMIN_MENU_KEYBOARD,
+  ADMIN_MENU_BUTTONS,
   ADMIN_MENU_LABELS,
   MAIN_MENU_KEYBOARD,
   MENU_LABELS,
@@ -39,7 +40,7 @@ const TELEGRAM_MESSAGE_LIMIT = 3500;
 async function sendPossiblyLongMessage(
   chatId: number,
   text: string,
-  options?: { replyKeyboard?: string[][] },
+  options?: { replyKeyboard?: string[][]; buttons?: TelegramInlineKeyboardButton[][] },
 ) {
   if (text.length <= TELEGRAM_MESSAGE_LIMIT) {
     await sendTelegramMessage(chatId, text, options);
@@ -516,17 +517,27 @@ async function handleStart(chatId: number, token: string | undefined, telegramUs
 
 // Tracks admin chats waiting on a search query after tapping "🔍 Найти
 // игрока" — same in-memory trade-off as pendingApplications above.
-const pendingAdminSearch = new Set<number>();
+const pendingAdminSearch = new Map<number, { messageId: number; userId?: number }>();
 
-function isAdminMenuCommand(text: string) {
-  return text.startsWith("/") || (Object.values(ADMIN_MENU_LABELS) as string[]).includes(text);
+async function sendAdminMenu(chatId: number) {
+  await sendTelegramMessage(chatId, "Меню организатора Royal63.", { removeKeyboard: true });
+  await sendTelegramMessage(chatId, "Выберите действие:", { buttons: ADMIN_MENU_BUTTONS });
+}
+
+async function promptAdminSearch(chatId: number, userId?: number) {
+  const prompt = await sendTelegramMessage(
+    chatId,
+    "Ответьте на это сообщение: имя, телефон, @username или Telegram ID игрока. Также можно отправить /find запрос.",
+    { forceReply: true },
+  );
+  if (prompt) pendingAdminSearch.set(chatId, { messageId: prompt.message_id, userId });
 }
 
 async function handleAdminSearch(chatId: number, rawQuery: string) {
   const query = rawQuery.trim();
   if (!query) {
     await sendTelegramMessage(chatId, "Пустой запрос — попробуйте ещё раз.", {
-      replyKeyboard: ADMIN_MENU_KEYBOARD,
+      buttons: ADMIN_MENU_BUTTONS,
     });
     return;
   }
@@ -538,7 +549,7 @@ async function handleAdminSearch(chatId: number, rawQuery: string) {
   const matches = rows.filter((r) => matchesSearchQuery(r, query));
 
   if (matches.length === 0) {
-    await sendTelegramMessage(chatId, "Ничего не найдено.", { replyKeyboard: ADMIN_MENU_KEYBOARD });
+    await sendTelegramMessage(chatId, "Ничего не найдено.", { buttons: ADMIN_MENU_BUTTONS });
     return;
   }
 
@@ -550,7 +561,7 @@ async function handleAdminSearch(chatId: number, rawQuery: string) {
   );
 
   await sendPossiblyLongMessage(chatId, buildAdminSearchResultsMessage(withTournaments), {
-    replyKeyboard: ADMIN_MENU_KEYBOARD,
+    buttons: ADMIN_MENU_BUTTONS,
   });
   await sendTelegramMessage(chatId, "Отменить одну из найденных заявок:", {
     buttons: await buildAdminCancelButtons(matches),
@@ -563,23 +574,23 @@ async function handleAdminSearch(chatId: number, rawQuery: string) {
 async function handleParticipantsMenu(chatId: number) {
   const list = await db.select().from(tournaments).orderBy(desc(tournaments.startsAt)).limit(20);
   if (list.length === 0) {
-    await sendTelegramMessage(chatId, "Турниров пока нет.", { replyKeyboard: ADMIN_MENU_KEYBOARD });
+    await sendTelegramMessage(chatId, "Турниров пока нет.", { buttons: ADMIN_MENU_BUTTONS });
     return;
   }
   await sendTelegramMessage(chatId, "Заявки какого турнира показать?", {
-    buttons: list.map((t) => [
+    buttons: [...list.map((t) => [
       {
         text: `${tournamentButtonLabel(t)}${t.isHidden ? " (тест)" : ""}`,
         callback_data: `participants_show:${t.id}`,
       },
-    ]),
+    ]), [{ text: "↩️ Меню организатора", callback_data: "admin_menu" }]],
   });
 }
 
 async function handleParticipantsList(chatId: number, tournamentId: number) {
   const [tournament] = await db.select().from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
   if (!tournament) {
-    await sendTelegramMessage(chatId, "Турнир не найден.", { replyKeyboard: ADMIN_MENU_KEYBOARD });
+    await sendTelegramMessage(chatId, "Турнир не найден.", { buttons: ADMIN_MENU_BUTTONS });
     return;
   }
 
@@ -596,7 +607,7 @@ async function handleParticipantsList(chatId: number, tournamentId: number) {
   const pending = rows.filter((r) => r.status === "pending");
 
   await sendPossiblyLongMessage(chatId, buildParticipantsListMessage(tournament, approved, pending), {
-    replyKeyboard: ADMIN_MENU_KEYBOARD,
+    buttons: ADMIN_MENU_BUTTONS,
   });
 }
 
@@ -604,27 +615,36 @@ async function handleParticipantsList(chatId: number, tournamentId: number) {
 // player-facing menu below — same bot, different job. Anything here that
 // isn't a recognized admin command is left unanswered, since this chat also
 // doubles as a normal group chat for organizers to talk to each other.
-async function handleAdminMessage(chatId: number, text: string) {
-  if (pendingAdminSearch.has(chatId) && !isAdminMenuCommand(text)) {
+async function handleAdminMessage(chatId: number, text: string, message: NonNullable<TelegramUpdate["message"]>) {
+  const pendingSearch = pendingAdminSearch.get(chatId);
+  if (pendingSearch && message.reply_to_message?.message_id === pendingSearch.messageId &&
+      (pendingSearch.userId == null || pendingSearch.userId === message.from?.id)) {
     pendingAdminSearch.delete(chatId);
     await handleAdminSearch(chatId, text);
     return;
   }
-  pendingAdminSearch.delete(chatId);
+
+  const findMatch = /^\/find(?:@\w+)?(?:\s+(.+))?$/.exec(text);
+  if (findMatch?.[1]) {
+    await handleAdminSearch(chatId, findMatch[1]);
+    return;
+  }
 
   if (text === ADMIN_MENU_LABELS.participants || /^\/participants\b/.test(text)) {
     await handleParticipantsMenu(chatId);
     return;
   }
-  if (text === ADMIN_MENU_LABELS.search || /^\/find\b/.test(text)) {
-    pendingAdminSearch.add(chatId);
-    await sendTelegramMessage(chatId, "Введите имя, телефон, @username или Telegram ID игрока:");
+  if (text === ADMIN_MENU_LABELS.search || findMatch) {
+    await promptAdminSearch(chatId, message.from?.id);
     return;
   }
-  if (/^\/(start|help)\b/.test(text)) {
-    await sendTelegramMessage(chatId, "Меню организатора Royal63.", {
-      replyKeyboard: ADMIN_MENU_KEYBOARD,
-    });
+  // Telegram keeps an old reply keyboard until the bot explicitly replaces it.
+  // A staff member may still see the player keyboard from before this group
+  // was configured as the admin chat; replace it instead of silently ignoring
+  // those buttons (or treating them as a player-search query).
+  if (/^\/(start|help|menu)\b/.test(text) ||
+      (Object.values(MENU_LABELS) as string[]).includes(text)) {
+    await sendAdminMenu(chatId);
   }
 }
 
@@ -646,7 +666,7 @@ async function handleMessage(update: TelegramUpdate) {
 
   const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
   if (adminChatId && String(chatId) === String(adminChatId)) {
-    await handleAdminMessage(chatId, text);
+    await handleAdminMessage(chatId, text, update.message!);
     return;
   }
 
@@ -942,6 +962,19 @@ async function handleParticipantsShowCallback(
 async function handleCallbackQuery(update: TelegramUpdate) {
   const query = update.callback_query;
   if (!query?.data || !query.message) return;
+
+  if (["admin_menu", "admin_participants", "admin_find"].includes(query.data)) {
+    const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+    if (!adminChatId || String(query.message.chat.id) !== String(adminChatId)) {
+      await answerCallbackQuery(query.id, "Недостаточно прав");
+      return;
+    }
+    await answerCallbackQuery(query.id);
+    if (query.data === "admin_participants") await handleParticipantsMenu(query.message.chat.id);
+    else if (query.data === "admin_find") await promptAdminSearch(query.message.chat.id, query.from.id);
+    else await sendAdminMenu(query.message.chat.id);
+    return;
+  }
 
   const approveRejectMatch = /^(approve|reject):(\d+)$/.exec(query.data);
   if (approveRejectMatch) {

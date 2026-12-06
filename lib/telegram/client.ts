@@ -43,14 +43,16 @@ export interface TelegramUpdate {
   update_id: number;
   message?: {
     chat: { id: number; type?: string };
+    message_id?: number;
     text?: string;
     from?: { id?: number; username?: string; first_name?: string };
+    reply_to_message?: { message_id: number };
     contact?: { phone_number: string; user_id?: number };
   };
   callback_query?: {
     id: string;
     data?: string;
-    from: { first_name?: string; username?: string };
+    from: { id?: number; first_name?: string; username?: string };
     message?: {
       chat: { id: number; type?: string };
       message_id: number;
@@ -102,10 +104,14 @@ async function callApi(method: string, body: Record<string, unknown>, attempt = 
 export async function sendTelegramMessage(
   chatId: string | number,
   text: string,
-  options?: { buttons?: TelegramInlineKeyboardButton[][]; replyKeyboard?: string[][]; requestContact?: boolean },
+  options?: { buttons?: TelegramInlineKeyboardButton[][]; replyKeyboard?: string[][]; requestContact?: boolean; forceReply?: boolean; removeKeyboard?: boolean },
 ) {
   let replyMarkup: unknown;
-  if (options?.requestContact) {
+  if (options?.removeKeyboard) {
+    replyMarkup = { remove_keyboard: true };
+  } else if (options?.forceReply) {
+    replyMarkup = { force_reply: true, selective: true };
+  } else if (options?.requestContact) {
     replyMarkup = { keyboard: [[{ text: "📱 Поделиться своим номером", request_contact: true }], ["↩️ В меню"]], resize_keyboard: true, one_time_keyboard: true };
   } else if (options?.buttons) {
     replyMarkup = { inline_keyboard: options.buttons };

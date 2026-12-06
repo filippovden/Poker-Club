@@ -16,8 +16,12 @@ export async function register() {
   // TELEGRAM_BOT_TOKEN is set, so the site behaves exactly as before when
   // it isn't configured.
   if (process.env.TELEGRAM_BOT_TOKEN) {
-    const { startTelegramBot } = await import("./lib/telegram/bot");
-    startTelegramBot();
+    // A configured webhook owns updates exclusively. Starting a poller as well
+    // would make the two consumers race and drop admin button presses.
+    if (!process.env.TELEGRAM_WEBHOOK_SECRET) {
+      const { startTelegramBot } = await import("./lib/telegram/bot");
+      startTelegramBot();
+    }
 
     const { checkReminders } = await import("./lib/telegram/reminders");
     const runReminderCheck = () =>
