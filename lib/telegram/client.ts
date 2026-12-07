@@ -24,24 +24,37 @@ function fetchOptions(init: RequestInit): RequestInit {
   return dispatcher ? ({ ...init, dispatcher } as RequestInit) : init;
 }
 
-export interface TelegramInlineKeyboardButton {
-  text: string;
-  callback_data: string;
+export type TelegramInlineKeyboardButton =
+  | { text: string; callback_data: string }
+  | { text: string; web_app: { url: string } };
+
+export function miniAppUrl(tournamentId?: number) {
+  const configured = process.env.TELEGRAM_MINI_APP_URL;
+  if (!configured) return null;
+  try {
+    const url = new URL(configured);
+    if (url.protocol !== "https:") return null;
+    if (tournamentId != null) url.searchParams.set("tournament", String(tournamentId));
+    return url.toString();
+  } catch { return null; }
 }
 
 export interface TelegramUpdate {
   update_id: number;
   message?: {
-    chat: { id: number };
+    chat: { id: number; type?: string };
+    message_id?: number;
     text?: string;
-    from?: { username?: string; first_name?: string };
+    from?: { id?: number; username?: string; first_name?: string };
+    reply_to_message?: { message_id: number };
+    contact?: { phone_number: string; user_id?: number };
   };
   callback_query?: {
     id: string;
     data?: string;
-    from: { first_name?: string; username?: string };
+    from: { id?: number; first_name?: string; username?: string };
     message?: {
-      chat: { id: number };
+      chat: { id: number; type?: string };
       message_id: number;
       text?: string;
     };
@@ -66,6 +79,7 @@ async function callApi(method: string, body: Record<string, unknown>, attempt = 
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(15000),
       }),
     );
     if (!res.ok) {
@@ -90,10 +104,16 @@ async function callApi(method: string, body: Record<string, unknown>, attempt = 
 export async function sendTelegramMessage(
   chatId: string | number,
   text: string,
-  options?: { buttons?: TelegramInlineKeyboardButton[][]; replyKeyboard?: string[][] },
+  options?: { buttons?: TelegramInlineKeyboardButton[][]; replyKeyboard?: string[][]; requestContact?: boolean; forceReply?: boolean; removeKeyboard?: boolean },
 ) {
   let replyMarkup: unknown;
-  if (options?.buttons) {
+  if (options?.removeKeyboard) {
+    replyMarkup = { remove_keyboard: true };
+  } else if (options?.forceReply) {
+    replyMarkup = { force_reply: true, selective: true };
+  } else if (options?.requestContact) {
+    replyMarkup = { keyboard: [[{ text: "📱 Поделиться своим номером", request_contact: true }], ["↩️ В меню"]], resize_keyboard: true, one_time_keyboard: true };
+  } else if (options?.buttons) {
     replyMarkup = { inline_keyboard: options.buttons };
   } else if (options?.replyKeyboard) {
     replyMarkup = { keyboard: options.replyKeyboard, resize_keyboard: true };
@@ -105,6 +125,14 @@ export async function sendTelegramMessage(
     reply_markup: replyMarkup,
   })) as { result?: { message_id: number } } | null;
   return result?.result;
+}
+
+export async function configureMiniAppMenu() {
+  const url = miniAppUrl();
+  if (!url) return;
+  await callApi("setChatMenuButton", {
+    menu_button: { type: "web_app", text: "Открыть клуб", web_app: { url } },
+  });
 }
 
 export async function sendTelegramPhoto(

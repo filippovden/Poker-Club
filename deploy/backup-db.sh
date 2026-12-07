@@ -1,7 +1,6 @@
 #!/bin/bash
-# Copies data.sqlite into ./backups with a timestamp and prunes anything
-# older than 30 days. Run from the project root (or set APP_DIR below),
-# on a cron schedule — see deploy/README or DEPLOY.md for the crontab line.
+# Makes a consistent SQLite snapshot in ./backups and prunes copies older
+# than 30 days. A plain cp can capture a database mid-transaction.
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,8 +15,14 @@ fi
 
 mkdir -p "$BACKUP_DIR"
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
-cp "$DB_FILE" "$BACKUP_DIR/data-$TIMESTAMP.sqlite"
+BACKUP_FILE="$BACKUP_DIR/data-$TIMESTAMP.sqlite"
+if ! command -v sqlite3 >/dev/null 2>&1; then
+  echo "sqlite3 is required for a consistent backup." >&2
+  exit 1
+fi
+sqlite3 -readonly "$DB_FILE" ".backup '$BACKUP_FILE'"
+chmod 600 "$BACKUP_FILE"
 
 find "$BACKUP_DIR" -name "data-*.sqlite" -mtime "+$RETENTION_DAYS" -delete
 
-echo "Backed up to $BACKUP_DIR/data-$TIMESTAMP.sqlite"
+echo "Backed up to $BACKUP_FILE"
