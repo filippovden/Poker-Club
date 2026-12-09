@@ -89,8 +89,20 @@ async function main() {
     await createRegistration({tournamentId:t.id,name:'Борис',phone:'89990000002',telegramChatId:'123'});
     await announceNewTournament(t);
     assert.equal(sent.at(-1)?.body.reply_markup.inline_keyboard[0][0].web_app.url,`https://royal-63.ru/miniapp?tournament=${t.id}`,'announcement opens the selected tournament');
-    console.log('PASS: application, contact sharing, validation, stale buttons, cancellation, duplicate identity, hidden tournaments, seating, rating/profile, group isolation and Mini App handoff');
+    process.env.TELEGRAM_ADMIN_CHAT_ID = '-123';
+    const [pending] = await db.select().from(registrations).where(eq(registrations.status,'pending')).limit(1);
+    await handleUpdate({update_id:6,message:{chat:{id:-123,type:'supergroup'},from:{id:42},text:'/start'}});
+    assert.equal(sent.at(-2)?.body.reply_markup.remove_keyboard,true,'old player keyboard is removed in admin group');
+    assert.equal(sent.at(-1)?.body.reply_markup.inline_keyboard[0][0].callback_data,'admin_pending');
+    await handleUpdate({update_id:7,callback_query:{id:'admin-pending',data:'admin_pending',from:{id:42},message:{chat:{id:-123},message_id:1}}});
+    assert(sent.some(x=>x.body.reply_markup?.inline_keyboard?.[0]?.[0]?.callback_data===`approve:${pending.id}`),'pending applications have approval buttons');
+    await handleUpdate({update_id:8,callback_query:{id:'wrong-chat',data:`approve:${pending.id}`,from:{id:42},message:{chat:{id:-999},message_id:1,text:'Заявка'}}});
+    assert.equal((await db.select().from(registrations).where(eq(registrations.id,pending.id)))[0].status,'pending','another group cannot approve');
+    await handleUpdate({update_id:9,callback_query:{id:'admin-approve',data:`approve:${pending.id}`,from:{id:42,first_name:'Организатор'},message:{chat:{id:-123},message_id:1,text:'Заявка'}}});
+    assert.equal((await db.select().from(registrations).where(eq(registrations.id,pending.id)))[0].status,'approved','admin button approves the application');
+    console.log('PASS: player flows, group isolation, Mini App handoff, admin menu and application approval');
   } finally {
+    delete process.env.TELEGRAM_ADMIN_CHAT_ID;
     delete process.env.TELEGRAM_MINI_APP_URL;
     globalThis.fetch = originalFetch;
     process.chdir(originalCwd);

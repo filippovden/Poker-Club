@@ -16,6 +16,7 @@ import {
 } from "./client";
 import {
   buildAdminCancelledMessage,
+  buildAdminNewRegistrationMessage,
   buildAdminSearchResultsMessage,
   buildApplicationSummaryMessage,
   buildHelpMessage,
@@ -533,6 +534,32 @@ async function promptAdminSearch(chatId: number, userId?: number) {
   if (prompt) pendingAdminSearch.set(chatId, { messageId: prompt.message_id, userId });
 }
 
+async function handlePendingApplications(chatId: number) {
+  const rows = await db.select().from(registrations)
+    .where(eq(registrations.status, "pending"))
+    .orderBy(asc(registrations.createdAt))
+    .limit(30);
+  if (rows.length === 0) {
+    await sendTelegramMessage(chatId, "Заявок на рассмотрении нет.", { buttons: ADMIN_MENU_BUTTONS });
+    return;
+  }
+  await sendTelegramMessage(chatId, `На рассмотрении ${rows.length} заявок. По каждой выберите решение:`, {
+    buttons: ADMIN_MENU_BUTTONS,
+  });
+  for (const row of rows) {
+    const [tournament] = await db.select().from(tournaments)
+      .where(eq(tournaments.id, row.tournamentId)).limit(1);
+    if (!tournament) continue;
+    await sendTelegramMessage(chatId, buildAdminNewRegistrationMessage({
+      name: row.name, phone: row.phone, email: row.email,
+      comment: row.comment, tournament,
+    }), { buttons: [[
+      { text: "✅ Подтвердить", callback_data: `approve:${row.id}` },
+      { text: "❌ Отклонить", callback_data: `reject:${row.id}` },
+    ]] });
+  }
+}
+
 async function handleAdminSearch(chatId: number, rawQuery: string) {
   const query = rawQuery.trim();
   if (!query) {
@@ -630,6 +657,10 @@ async function handleAdminMessage(chatId: number, text: string, message: NonNull
     return;
   }
 
+  if (text === ADMIN_MENU_LABELS.pending || /^\/pending\b/.test(text)) {
+    await handlePendingApplications(chatId);
+    return;
+  }
   if (text === ADMIN_MENU_LABELS.participants || /^\/participants\b/.test(text)) {
     await handleParticipantsMenu(chatId);
     return;
@@ -750,6 +781,13 @@ async function handleApproveRejectCallback(
   const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
   if (!adminChatId || String(query.message.chat.id) !== String(adminChatId)) {
     await answerCallbackQuery(query.id, "Недостаточно прав");
+    return;
+  }
+
+  const [current] = await db.select({ status: registrations.status })
+    .from(registrations).where(eq(registrations.id, id)).limit(1);
+  if (!current || current.status !== "pending") {
+    await answerCallbackQuery(query.id, "Заявка уже обработана или отозвана");
     return;
   }
 
@@ -963,14 +1001,15 @@ async function handleCallbackQuery(update: TelegramUpdate) {
   const query = update.callback_query;
   if (!query?.data || !query.message) return;
 
-  if (["admin_menu", "admin_participants", "admin_find"].includes(query.data)) {
+  if (["admin_menu", "admin_pending", "admin_participants", "admin_find"].includes(query.data)) {
     const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
     if (!adminChatId || String(query.message.chat.id) !== String(adminChatId)) {
       await answerCallbackQuery(query.id, "Недостаточно прав");
       return;
     }
     await answerCallbackQuery(query.id);
-    if (query.data === "admin_participants") await handleParticipantsMenu(query.message.chat.id);
+    if (query.data === "admin_pending") await handlePendingApplications(query.message.chat.id);
+    else if (query.data === "admin_participants") await handleParticipantsMenu(query.message.chat.id);
     else if (query.data === "admin_find") await promptAdminSearch(query.message.chat.id, query.from.id);
     else await sendAdminMenu(query.message.chat.id);
     return;

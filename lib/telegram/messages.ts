@@ -164,15 +164,17 @@ export function buildHelpMessage(useMiniApp = false) {
 // The admin (staff) chat gets its own menu, entirely separate from the
 // player-facing one above — different chat, different job.
 export const ADMIN_MENU_LABELS = {
+  pending: "⏳ Заявки на рассмотрении",
   participants: "👥 Участники турнира",
   search: "🔍 Найти игрока",
 } as const;
 
-export const ADMIN_MENU_KEYBOARD = [[ADMIN_MENU_LABELS.participants], [ADMIN_MENU_LABELS.search]];
+export const ADMIN_MENU_KEYBOARD = [[ADMIN_MENU_LABELS.pending], [ADMIN_MENU_LABELS.participants], [ADMIN_MENU_LABELS.search]];
 
 // Inline callbacks arrive in group chats even when Telegram's privacy mode
 // hides ordinary text messages from the bot.
 export const ADMIN_MENU_BUTTONS = [
+  [{ text: ADMIN_MENU_LABELS.pending, callback_data: "admin_pending" }],
   [{ text: ADMIN_MENU_LABELS.participants, callback_data: "admin_participants" }],
   [{ text: ADMIN_MENU_LABELS.search, callback_data: "admin_find" }],
 ];
