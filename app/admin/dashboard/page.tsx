@@ -9,7 +9,7 @@ import { DashboardShell } from "@/components/admin/dashboard-shell";
 
 export const revalidate = 0;
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ registrations?: string; live?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/admin/login");
   const [allTournaments, allNews, statusCounts, tournamentStats, playerStats, ledger] = await Promise.all([
@@ -20,6 +20,11 @@ export default async function DashboardPage() {
     getPlayerStats(),
     getTournamentLedger(),
   ]);
+  const requested = await searchParams;
+  const registrationId = Number(requested.registrations);
+  const liveId = Number(requested.live);
+  const initialRegistrationTournamentId = Number.isSafeInteger(registrationId) && allTournaments.some((t) => t.id === registrationId) ? registrationId : null;
+  const initialLiveTournamentId = Number.isSafeInteger(liveId) && allTournaments.some((t) => t.id === liveId) ? liveId : null;
 
   return (
     <DashboardShell
@@ -30,6 +35,8 @@ export default async function DashboardPage() {
       tournamentStats={tournamentStats}
       playerStats={playerStats}
       ledger={ledger}
+      initialRegistrationTournamentId={initialRegistrationTournamentId}
+      initialLiveTournamentId={initialLiveTournamentId}
     />
   );
 }

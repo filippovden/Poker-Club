@@ -354,36 +354,58 @@ export async function adminAddWalkIn(
   const trimmedPhone = phone.trim();
   if (trimmedName.length < 2) return { error: "Введите имя" };
   if (trimmedPhone.length < 5) return { error: "Введите номер телефона" };
-
-  if (tableNumber != null && seatNumber != null) {
-    const [clash] = await db
-      .select({ id: registrations.id })
-      .from(registrations)
-      .where(
-        and(
-          eq(registrations.tournamentId, tournamentId),
-          eq(registrations.tableNumber, tableNumber),
-          eq(registrations.seatNumber, seatNumber),
-          inArray(registrations.status, ["approved", "playing"]),
-        ),
-      )
-      .limit(1);
-    if (clash) return { error: `Стол ${tableNumber}, место ${seatNumber} уже занято` };
+  if ((tableNumber == null) !== (seatNumber == null)) return { error: "Укажите и стол, и место" };
+  if (tableNumber != null && (!Number.isSafeInteger(tableNumber) || tableNumber < 1 || !Number.isSafeInteger(seatNumber) || seatNumber! < 1)) {
+    return { error: "Неверный номер стола или места" };
   }
 
-  await db.insert(registrations).values({
-    tournamentId,
-    name: trimmedName,
-    phone: trimmedPhone,
-    cancelToken: randomUUID(),
-    status: "approved",
-    tableNumber,
-    seatNumber,
-  });
+  return withTournamentLock<AddWalkInResult>(tournamentId, async () => {
+    const [tournament] = await db.select().from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
+    if (!tournament) return { error: "Турнир не найден" };
+    if (tournament.status === "completed") return { error: "Турнир уже завершён" };
 
-  revalidatePath("/tournaments");
-  revalidatePath("/admin/dashboard");
-  return { success: true };
+    const hasTables = tournament.tableCount != null && tournament.seatsPerTable != null;
+    if (!hasTables && tableNumber != null) return { error: "Для турнира не настроены столы" };
+    if (hasTables && tableNumber != null && (tableNumber > tournament.tableCount! || seatNumber! > tournament.seatsPerTable!)) {
+      return { error: "Такого стола или места нет в схеме турнира" };
+    }
+
+    const active = await db.select({ status: registrations.status, tableNumber: registrations.tableNumber, seatNumber: registrations.seatNumber })
+      .from(registrations)
+      .where(and(eq(registrations.tournamentId, tournamentId), inArray(registrations.status, ["approved", "playing", "eliminated"])));
+    if (tournament.maxPlayers != null && active.length >= tournament.maxPlayers) return { error: "Все места в турнире заняты" };
+
+    let assignedTable = tableNumber;
+    let assignedSeat = seatNumber;
+    const occupied = new Set(active.filter((r) => r.status !== "eliminated" && r.tableNumber != null && r.seatNumber != null).map((r) => `${r.tableNumber}:${r.seatNumber}`));
+    if (assignedTable != null && occupied.has(`${assignedTable}:${assignedSeat}`)) {
+      return { error: `Стол ${assignedTable}, место ${assignedSeat} уже занято` };
+    }
+    if (tournament.status === "live" && hasTables && assignedTable == null) {
+      for (let table = 1; table <= tournament.tableCount! && assignedTable == null; table++) {
+        for (let seat = 1; seat <= tournament.seatsPerTable!; seat++) {
+          if (!occupied.has(`${table}:${seat}`)) { assignedTable = table; assignedSeat = seat; break; }
+        }
+      }
+      if (assignedTable == null) return { error: "Все места за столами заняты" };
+    }
+
+    const playing = tournament.status === "live";
+    await db.insert(registrations).values({
+      tournamentId,
+      name: trimmedName,
+      phone: trimmedPhone,
+      cancelToken: randomUUID(),
+      status: playing ? "playing" : "approved",
+      tableNumber: assignedTable,
+      seatNumber: assignedSeat,
+      currentStack: playing ? tournament.startingStack : null,
+    });
+
+    revalidatePath("/tournaments");
+    revalidatePath("/admin/dashboard");
+    return { success: true };
+  });
 }
 
 export async function adminSetRegistrationStatus(
@@ -529,19 +551,15 @@ export async function adminStartTournament(tournamentId: number): Promise<Action
 
     await db.update(tournaments).set({ status: "live" }).where(eq(tournaments.id, tournamentId));
 
-    // Only seated approved players actually start playing — anyone approved
-    // but never seated (shouldn't normally happen) sits out rather than
-    // silently getting a stack with no table.
+    // A tournament without a seating plan starts every approved player.
+    // With tables configured, only seated players receive a stack.
     await db
       .update(registrations)
       .set({ status: "playing", currentStack: tournament.startingStack ?? null })
       .where(
-        and(
-          eq(registrations.tournamentId, tournamentId),
-          eq(registrations.status, "approved"),
-          isNotNull(registrations.tableNumber),
-          isNotNull(registrations.seatNumber),
-        ),
+        tournament.tableCount != null && tournament.seatsPerTable != null
+          ? and(eq(registrations.tournamentId, tournamentId), eq(registrations.status, "approved"), isNotNull(registrations.tableNumber), isNotNull(registrations.seatNumber))
+          : and(eq(registrations.tournamentId, tournamentId), eq(registrations.status, "approved")),
       );
 
     revalidatePath("/tournaments");

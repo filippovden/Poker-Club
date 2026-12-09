@@ -149,7 +149,7 @@ function LiveTournamentBody({
   // more than one player at once, and they should share the same place
   // rather than get sequential ones just because of click order.
   const [tieSelection, setTieSelection] = useState<Set<number>>(new Set());
-  const [viewMode, setViewMode] = useState<"tables" | "list">("tables");
+  const [viewMode, setViewMode] = useState<"tables" | "list">(tournament.tableCount == null ? "list" : "tables");
 
   useEffect(() => {
     if (window.matchMedia("(max-width: 640px)").matches) setViewMode("list");
@@ -178,6 +178,9 @@ function LiveTournamentBody({
   const seatedApproved = list.filter(
     (r) => r.status === "approved" && r.tableNumber != null && r.seatNumber != null,
   );
+  const readyApproved = tournament.tableCount == null || tournament.seatsPerTable == null
+    ? list.filter((r) => r.status === "approved")
+    : seatedApproved;
   const playing = list.filter((r) => r.status === "playing");
   const eliminated = list
     .filter((r) => r.status === "eliminated" && r.place != null)
@@ -428,9 +431,9 @@ function LiveTournamentBody({
       {tournament.status === "upcoming" && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] p-3">
           <p className="text-xs text-[var(--muted-foreground)]">
-            Рассажено и готово к игре: {seatedApproved.length}
+            Готово к игре: {readyApproved.length}
           </p>
-          <Button size="sm" onClick={start} disabled={busy || seatedApproved.length === 0}>
+          <Button size="sm" onClick={start} disabled={busy || readyApproved.length === 0}>
             Начать турнир
           </Button>
         </div>
@@ -453,10 +456,10 @@ function LiveTournamentBody({
             </div>
           </div>
 
-          {seatedApproved.length > 0 && (
+          {readyApproved.length > 0 && (
             <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--accent)]/40 bg-[var(--surface-2)] p-3">
               <p className="text-xs text-[var(--muted-foreground)]">
-                Рассажены, но ещё не в игре: {seatedApproved.length}
+                Одобрены, но ещё не в игре: {readyApproved.length}
               </p>
               <Button size="sm" onClick={start} disabled={busy}>
                 Завести в игру
@@ -464,7 +467,7 @@ function LiveTournamentBody({
             </div>
           )}
 
-          {playing.length > 0 && (
+          {playing.length > 0 && tournament.tableCount != null && (
             <div className="flex justify-end gap-1">
               <button
                 onClick={() => setViewMode("tables")}
@@ -489,7 +492,7 @@ function LiveTournamentBody({
             </div>
           )}
 
-          {viewMode === "tables" ? (
+          {viewMode === "tables" && tournament.tableCount != null ? (
             <div className="flex flex-col gap-3">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {[...tables.entries()]
@@ -683,9 +686,9 @@ function LiveTournamentBody({
         </div>
       )}
 
-      {tournament.status === "upcoming" && seatedApproved.length === 0 && (
+      {tournament.status === "upcoming" && readyApproved.length === 0 && (
         <p className="py-4 text-center text-sm text-[var(--muted-foreground)]">
-          Сначала одобрите заявки и рассадите игроков по столам.
+          {tournament.tableCount == null ? "Сначала добавьте или одобрите игроков в разделе «Заявки»." : "Сначала одобрите заявки и рассадите игроков по столам."}
         </p>
       )}
 

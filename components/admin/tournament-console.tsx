@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeft, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, Save, SkipBack, SkipForward, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Maximize2, Minimize2, MonitorPlay, Pause, Play, PlayCircle, RotateCcw, Save, SkipBack, SkipForward, Plus, Trash2, UserPlus } from "lucide-react";
 import { LogoMark } from "@/components/logo-mark";
 import { changeClock, getClockSnapshot, saveBlindLevels, type ClockSnapshot, type ClockCommand } from "@/lib/actions/tournament-clock";
 import { blindPreset, clockPosition, totalSeconds, type BlindLevel, type BlindPreset } from "@/lib/tournament-clock";
@@ -131,7 +131,7 @@ export function TournamentConsole({ tournamentId, title, format, startsAt, initi
   </main>;
 
   return <main className="min-h-screen bg-[#0b0c0a] pb-20 text-[#f4efe6]">
-    <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-5"><Link href="/admin/dashboard" className="inline-flex items-center gap-2 text-sm text-[#b7ad9e] hover:text-[var(--accent)]"><ArrowLeft className="h-4 w-4" /> К турнирам</Link><a href={`/admin/tournament/${tournamentId}?screen=1`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/50 px-5 py-2.5 text-sm text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[#17130b]"><MonitorPlay className="h-4 w-4" /> Экран для зала</a></div>
+    <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5"><Link href="/admin/dashboard" className="inline-flex items-center gap-2 text-sm text-[#b7ad9e] hover:text-[var(--accent)]"><ArrowLeft className="h-4 w-4" /> К турнирам</Link><div className="flex flex-wrap gap-2"><Link href={`/admin/dashboard?registrations=${tournamentId}`} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-sm text-[#eee6d9] hover:border-[var(--accent)] hover:text-[var(--accent)]"><UserPlus className="h-4 w-4" /> Добавить игроков</Link><Link href={`/admin/dashboard?live=${tournamentId}`} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-sm text-[#eee6d9] hover:border-[var(--accent)] hover:text-[var(--accent)]"><PlayCircle className="h-4 w-4" /> Ход игры</Link><a href={`/admin/tournament/${tournamentId}?screen=1`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/50 px-5 py-2.5 text-sm text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[#17130b]"><MonitorPlay className="h-4 w-4" /> Экран для зала</a></div></div>
     <div className="mx-auto max-w-7xl px-6"><Stage title={title} format={format} startsAt={startsAt} snapshot={snapshot} elapsedSeconds={elapsedSeconds} screenMode={false} /></div>
     <div className="mx-auto grid max-w-7xl min-w-0 gap-8 px-6 pt-8 lg:grid-cols-[.75fr_1.25fr]">
       <section className="min-w-0 rounded-2xl border border-white/10 bg-[#171815] p-6"><p className="text-[10px] uppercase tracking-[.22em] text-[var(--accent)]">Управление</p><h2 className="royal-editorial mt-3 text-3xl">Таймер турнира</h2><p className="mt-2 text-sm leading-relaxed text-[#a79d8e]">Время сохраняется на сервере и продолжит идти после перезагрузки страницы.</p>

@@ -47,6 +47,8 @@ export function DashboardShell({
   tournamentStats = [],
   playerStats = [],
   ledger = [],
+  initialRegistrationTournamentId = null,
+  initialLiveTournamentId = null,
 }: {
   tournaments: Tournament[];
   news: NewsArticle[];
@@ -55,6 +57,8 @@ export function DashboardShell({
   tournamentStats?: TournamentStatsRow[];
   playerStats?: PlayerStatsRow[];
   ledger?: TournamentLedgerRow[];
+  initialRegistrationTournamentId?: number | null;
+  initialLiveTournamentId?: number | null;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"tournaments" | "news" | "stats">("tournaments");
@@ -73,8 +77,8 @@ export function DashboardShell({
   const [tournamentError, setTournamentError] = useState<string>();
   const [tournamentPending, setTournamentPending] = useState(false);
 
-  const [registrationsDialogOpen, setRegistrationsDialogOpen] = useState(false);
-  const [registrationsTournamentId, setRegistrationsTournamentId] = useState<number | null>(null);
+  const [registrationsDialogOpen, setRegistrationsDialogOpen] = useState(initialRegistrationTournamentId != null);
+  const [registrationsTournamentId, setRegistrationsTournamentId] = useState<number | null>(initialRegistrationTournamentId);
   // Derived from the live list (rather than snapshotted at click time) so
   // that starting/finishing a tournament while its dialog is open — which
   // changes its status via router.refresh() — updates what the open dialog
@@ -82,8 +86,8 @@ export function DashboardShell({
   const registrationsTournament =
     optimisticTournaments.find((t) => t.id === registrationsTournamentId) ?? null;
 
-  const [liveDialogOpen, setLiveDialogOpen] = useState(false);
-  const [liveTournamentId, setLiveTournamentId] = useState<number | null>(null);
+  const [liveDialogOpen, setLiveDialogOpen] = useState(initialLiveTournamentId != null);
+  const [liveTournamentId, setLiveTournamentId] = useState<number | null>(initialLiveTournamentId);
   const liveTournament = optimisticTournaments.find((t) => t.id === liveTournamentId) ?? null;
 
   const [checkinQrOpen, setCheckinQrOpen] = useState(false);
@@ -513,6 +517,7 @@ export function DashboardShell({
           tournamentTitle={registrationsTournament.title}
           tableCount={registrationsTournament.tableCount}
           seatsPerTable={registrationsTournament.seatsPerTable}
+          tournamentStatus={registrationsTournament.status}
         />
       )}
       <LiveTournamentDialog

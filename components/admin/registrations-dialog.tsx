@@ -55,9 +55,11 @@ const STATUS_BADGE: Record<string, { label: string; className: string }> = {
 function RegistrationsList({
   tournamentId,
   hasTables,
+  tournamentStatus,
 }: {
   tournamentId: number;
   hasTables: boolean;
+  tournamentStatus: "upcoming" | "live" | "completed";
 }) {
   const [list, setList] = useState<Registration[] | null>(null);
   const [seating, setSeating] = useState(false);
@@ -255,9 +257,14 @@ function RegistrationsList({
             </div>
           )}
           {addError && <p className="text-xs text-[var(--danger)]">{addError}</p>}
+          <p className="text-xs text-[var(--muted-foreground)]">
+            {tournamentStatus === "live"
+              ? "Игрок сразу появится в игре и на экране зала. Свободное место за столом подберётся автоматически."
+              : "Игрок будет одобрен. Для отображения на экране зала запустите турнир в разделе «Ход игры»."}
+          </p>
           <div className="flex gap-2">
             <Button size="sm" onClick={addWalkIn} disabled={addBusy}>
-              {addBusy ? "Добавляем…" : "Добавить"}
+              {addBusy ? "Добавляем…" : tournamentStatus === "live" ? "Добавить в игру" : "Добавить"}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setAddOpen(false)}>
               Отмена
@@ -526,6 +533,7 @@ export function RegistrationsDialog({
   tournamentTitle,
   tableCount,
   seatsPerTable,
+  tournamentStatus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -533,6 +541,7 @@ export function RegistrationsDialog({
   tournamentTitle: string;
   tableCount?: number | null;
   seatsPerTable?: number | null;
+  tournamentStatus: "upcoming" | "live" | "completed";
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -547,6 +556,7 @@ export function RegistrationsDialog({
             key={tournamentId}
             tournamentId={tournamentId}
             hasTables={tableCount != null && seatsPerTable != null}
+            tournamentStatus={tournamentStatus}
           />
         )}
       </DialogContent>
