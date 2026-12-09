@@ -93,6 +93,7 @@ export function TournamentConsole({ tournamentId, title, format, startsAt, initi
   const [receivedAt, setReceivedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [levels, setLevels] = useState(initial.levels);
+  const [levelsOpen, setLevelsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -109,6 +110,10 @@ export function TournamentConsole({ tournamentId, title, format, startsAt, initi
     const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", syncFullscreen);
     return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, [screenMode]);
+  useEffect(() => {
+    if (screenMode) return;
+    setLevelsOpen(window.matchMedia("(min-width: 768px)").matches);
   }, [screenMode]);
 
   function run(command: ClockCommand) {
@@ -140,7 +145,18 @@ export function TournamentConsole({ tournamentId, title, format, startsAt, initi
         <button type="button" disabled={pending || snapshot.status === "completed"} onClick={() => run("reset")} className="mt-5 inline-flex items-center gap-2 text-xs text-[#9b9081] hover:text-white disabled:opacity-40"><RotateCcw className="h-3.5 w-3.5" /> Сбросить таймер</button>
         {error && <p className="mt-5 rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200" role="alert">{error}</p>}
       </section>
-      <section className="min-w-0 rounded-2xl border border-white/10 bg-[#171815] p-6"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-[10px] uppercase tracking-[.22em] text-[var(--accent)]">Структура</p><h2 className="royal-editorial mt-3 text-3xl">Уровни и перерывы</h2><p className="mt-2 text-sm text-[#a79d8e]">Редактирование доступно на паузе. Сохранение начинает отсчёт заново.</p></div><button type="button" disabled={pending || snapshot.running || snapshot.status === "completed"} onClick={save} className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[#17130b] hover:brightness-110 disabled:opacity-40"><Save className="h-4 w-4" /> Сохранить</button></div><div className="mt-6"><LevelEditor levels={levels} onChange={setLevels} disabled={pending || snapshot.running || snapshot.status === "completed"} /></div></section>
+      <section className="min-w-0 rounded-2xl border border-white/10 bg-[#171815] p-6">
+        <p className="text-[10px] uppercase tracking-[.22em] text-[var(--accent)]">Структура</p>
+        <h2 className="royal-editorial mt-3 text-3xl">Уровни и перерывы</h2>
+        <p className="mt-2 text-sm text-[#a79d8e]">Редактирование доступно на паузе. Сохранение начинает отсчёт заново.</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button type="button" onClick={() => setLevelsOpen((open) => !open)} aria-expanded={levelsOpen} className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-5 text-sm text-[#eee6d9] hover:border-[var(--accent)]">
+            {levelsOpen ? "Свернуть структуру" : `Показать структуру · ${levels.length} уровней`}
+          </button>
+          {levelsOpen && <button type="button" disabled={pending || snapshot.running || snapshot.status === "completed"} onClick={save} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-[#17130b] hover:brightness-110 disabled:opacity-40"><Save className="h-4 w-4" /> Сохранить</button>}
+        </div>
+        {levelsOpen && <div className="mt-6"><LevelEditor levels={levels} onChange={setLevels} disabled={pending || snapshot.running || snapshot.status === "completed"} /></div>}
+      </section>
     </div>
   </main>;
 }

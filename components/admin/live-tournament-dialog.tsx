@@ -446,10 +446,12 @@ function LiveTournamentBody({
               В игре: {playing.length} · выбыло: {eliminated.length}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="secondary" onClick={rebalance} disabled={busy || playing.length === 0}>
-                <Shuffle className="h-3.5 w-3.5" />
-                Пересадить столы
-              </Button>
+              {tournament.tableCount != null && tournament.seatsPerTable != null && (
+                <Button size="sm" variant="secondary" onClick={rebalance} disabled={busy || playing.length === 0}>
+                  <Shuffle className="h-3.5 w-3.5" />
+                  Пересадить столы
+                </Button>
+              )}
               <Button size="sm" variant="secondary" onClick={finish} disabled={busy}>
                 Завершить турнир
               </Button>
@@ -591,7 +593,7 @@ function LiveTournamentBody({
                 .sort(([a], [b]) => a - b)
                 .map(([tableNumber, seats]) => (
                   <div key={tableNumber} className="rounded-lg border border-[var(--border)] p-3">
-                    <p className="mb-2 text-xs font-medium text-[var(--accent)]">Стол {tableNumber}</p>
+                    <p className="mb-2 text-xs font-medium text-[var(--accent)]">{tournament.tableCount == null ? "Игроки" : `Стол ${tableNumber}`}</p>
                     <div className="flex flex-col gap-1">
                       {seats.map((r) => (
                         <div
@@ -606,7 +608,7 @@ function LiveTournamentBody({
                             />
                             <div className="min-w-0">
                               <p className="truncate text-sm font-medium">
-                                {r.seatNumber}. {r.name}
+                                {r.seatNumber != null ? `${r.seatNumber}. ` : ""}{r.name}
                               </p>
                               <p className="truncate text-xs text-[var(--muted-foreground)]">
                                 Стек: {r.currentStack ?? "—"}
@@ -619,7 +621,7 @@ function LiveTournamentBody({
                             <button
                               onClick={() => openStackAction(r, "rebuy")}
                               disabled={busy}
-                              className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
+                              className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] sm:h-10 sm:w-10"
                               aria-label="Ребай"
                               title="Ребай"
                             >
@@ -628,7 +630,7 @@ function LiveTournamentBody({
                             <button
                               onClick={() => openStackAction(r, "addon")}
                               disabled={busy}
-                              className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
+                              className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] sm:h-10 sm:w-10"
                               aria-label="Аддон"
                               title="Аддон"
                             >
@@ -637,7 +639,7 @@ function LiveTournamentBody({
                             <button
                               onClick={() => eliminate([r.id])}
                               disabled={busy}
-                              className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--danger)]/10 hover:text-[var(--danger)]"
+                              className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--danger)]/10 hover:text-[var(--danger)] sm:h-10 sm:w-10"
                               aria-label="Выбыл"
                               title="Выбыл"
                             >

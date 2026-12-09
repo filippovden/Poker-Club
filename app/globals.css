@@ -244,7 +244,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .royal-clock-stage-screen .royal-clock-stat { min-height: 6rem; }
 }
 @media(max-width:680px) {
-  .royal-tv-fullscreen { top: auto; bottom: 1rem; }
+  .royal-tv-fullscreen { top: 5.5rem; right: 1.5rem; bottom: auto; }
   .royal-clock-stage-screen { min-height: 100dvh; }
   .royal-clock-stage-control { min-height: 580px; }
   .royal-clock-content { padding: 1.5rem; }

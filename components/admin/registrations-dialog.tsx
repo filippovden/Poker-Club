@@ -221,19 +221,23 @@ function RegistrationsList({
 
       {addOpen ? (
         <div className="flex flex-col gap-2 rounded-lg border border-[var(--accent)]/40 bg-[var(--surface-2)] p-3">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <input
               value={addName}
               onChange={(e) => setAddName(e.target.value)}
               placeholder="Имя"
               autoFocus
-              className="h-8 rounded-lg border border-[var(--border)] bg-transparent px-2 text-sm"
+              autoComplete="name"
+              className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] bg-transparent px-3 text-sm"
             />
             <input
               value={addPhone}
               onChange={(e) => setAddPhone(e.target.value)}
               placeholder="Телефон"
-              className="h-8 rounded-lg border border-[var(--border)] bg-transparent px-2 text-sm"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] bg-transparent px-3 text-sm"
             />
           </div>
           {hasTables && (
@@ -244,7 +248,7 @@ function RegistrationsList({
                 type="number"
                 min={1}
                 placeholder="Стол (необязательно)"
-                className="h-8 rounded-lg border border-[var(--border)] bg-transparent px-2 text-xs"
+                className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] bg-transparent px-2 text-xs"
               />
               <input
                 value={addSeat}
@@ -252,7 +256,7 @@ function RegistrationsList({
                 type="number"
                 min={1}
                 placeholder="Место (необязательно)"
-                className="h-8 rounded-lg border border-[var(--border)] bg-transparent px-2 text-xs"
+                className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] bg-transparent px-2 text-xs"
               />
             </div>
           )}
@@ -263,10 +267,10 @@ function RegistrationsList({
               : "Игрок будет одобрен. Для отображения на экране зала запустите турнир в разделе «Ход игры»."}
           </p>
           <div className="flex gap-2">
-            <Button size="sm" onClick={addWalkIn} disabled={addBusy}>
+            <Button size="sm" onClick={addWalkIn} disabled={addBusy} className="min-h-11">
               {addBusy ? "Добавляем…" : tournamentStatus === "live" ? "Добавить в игру" : "Добавить"}
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => setAddOpen(false)}>
+            <Button size="sm" variant="secondary" onClick={() => setAddOpen(false)} className="min-h-11">
               Отмена
             </Button>
           </div>
