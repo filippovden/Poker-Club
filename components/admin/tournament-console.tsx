@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeft, Maximize2, MonitorPlay, Pause, Play, RotateCcw, Save, SkipBack, SkipForward, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, Save, SkipBack, SkipForward, Plus, Trash2 } from "lucide-react";
 import { LogoMark } from "@/components/logo-mark";
 import { changeClock, getClockSnapshot, saveBlindLevels, type ClockSnapshot, type ClockCommand } from "@/lib/actions/tournament-clock";
 import { blindPreset, clockPosition, totalSeconds, type BlindLevel, type BlindPreset } from "@/lib/tournament-clock";
@@ -21,9 +21,10 @@ function secondsToBreak(levels: BlindLevel[], index: number, remainingSeconds: n
   return null;
 }
 
-function Stage({ title, format, snapshot, elapsedSeconds, screenMode }: {
+function Stage({ title, format, startsAt, snapshot, elapsedSeconds, screenMode }: {
   title: string;
   format: string;
+  startsAt: string;
   snapshot: ClockSnapshot;
   elapsedSeconds: number;
   screenMode: boolean;
@@ -32,6 +33,9 @@ function Stage({ title, format, snapshot, elapsedSeconds, screenMode }: {
   const levelNumber = snapshot.levels.slice(0, position.index + 1).filter((level) => level.kind === "play").length;
   const stateLabel = snapshot.status === "completed" ? "Завершён" : position.finished ? "Структура завершена" : snapshot.running ? "Идёт игра" : snapshot.status === "upcoming" || elapsedSeconds === 0 ? "Ожидание старта" : "Пауза";
   const breakIn = secondsToBreak(snapshot.levels, position.index, position.remainingSeconds);
+  const isUpcoming = snapshot.status === "upcoming";
+  const startTime = new Date(startsAt).toLocaleTimeString("ru-RU", { timeZone: "Europe/Samara", hour: "2-digit", minute: "2-digit" });
+  const startDate = new Date(startsAt).toLocaleDateString("ru-RU", { timeZone: "Europe/Samara", weekday: "short", day: "numeric", month: "long" });
   return <div className={`royal-clock-stage ${screenMode ? "royal-clock-stage-screen" : "royal-clock-stage-control"} ${position.level.kind === "break" ? "royal-clock-is-break" : ""} ${position.remainingSeconds <= 60 && !position.finished ? "royal-clock-last-minute" : ""}`}>
     <div className="royal-clock-photo" aria-hidden="true" />
     <div className="royal-clock-content">
@@ -43,17 +47,17 @@ function Stage({ title, format, snapshot, elapsedSeconds, screenMode }: {
       <div className="royal-clock-main">
         <div className="royal-broadcast-heading"><p className="royal-clock-eyebrow">{format}<span className="royal-broadcast-diamond">◆</span>{position.level.kind === "break" ? "Перерыв" : `Уровень ${String(levelNumber).padStart(2, "0")}`}</p><h1 className="royal-clock-title">{title}</h1></div>
         <div className="royal-broadcast-core">
-          <p className="royal-broadcast-time-label">{position.level.kind === "break" ? "До конца перерыва" : "До конца уровня"}</p>
+          <p className="royal-broadcast-time-label">{isUpcoming ? "Первый уровень · время игры" : position.level.kind === "break" ? "До конца перерыва" : "До конца уровня"}</p>
           <div className="royal-clock-time" role="timer" aria-label={`${position.level.kind === "break" ? "До конца перерыва" : "До конца уровня"} ${clockText(position.remainingSeconds)}`}>{clockText(position.remainingSeconds)}</div>
           <div className="royal-clock-time-line" aria-hidden="true"><span style={{ width: `${position.level.minutes > 0 ? 100 * (1 - position.remainingSeconds / (position.level.minutes * 60)) : 0}%` }} /></div>
-          <div className="royal-broadcast-current"><span>{position.level.kind === "break" ? "Сейчас перерыв" : "Текущие блайнды"}</span><strong>{blindText(position.level)}</strong><small>{position.level.kind === "play" && position.level.ante > 0 ? `Анте ${number(position.level.ante)}` : position.level.kind === "break" ? "Следующий уровень уже скоро" : "Малый / большой блайнд"}</small></div>
+          <div className="royal-broadcast-current"><span>{position.level.kind === "break" ? "Сейчас перерыв" : isUpcoming ? "Стартовые блайнды" : "Текущие блайнды"}</span><strong>{blindText(position.level)}</strong><small>{position.level.kind === "play" && position.level.ante > 0 ? `Анте ${number(position.level.ante)}` : position.level.kind === "break" ? "Следующий уровень уже скоро" : "Малый / большой блайнд"}</small></div>
         </div>
       </div>
 
       <footer className="royal-clock-footer">
         <div className="royal-clock-stat"><span>Следующий уровень</span><strong>{blindText(position.next)}</strong><small>{position.next?.kind === "play" && position.next.ante > 0 ? `Анте ${number(position.next.ante)}` : position.next ? `${position.next.minutes} минут` : "Последний уровень"}</small></div>
-        <div className="royal-clock-stat royal-clock-stat-players"><span>Игроки в игре</span><strong>{snapshot.remainingPlayers}<em> / {snapshot.totalPlayers}</em></strong><small>Осталось / всего</small></div>
-        <div className="royal-clock-stat royal-clock-stat-break"><span>До перерыва</span><strong>{breakIn === null ? "—" : breakIn === 0 ? "Сейчас" : clockText(breakIn)}</strong><small>{breakIn === null ? "Перерывов нет" : "По структуре турнира"}</small></div>
+        <div className="royal-clock-stat royal-clock-stat-players"><span>{isUpcoming ? "Подтверждено игроков" : "Игроки в игре"}</span><strong>{isUpcoming ? snapshot.approvedPlayers : <>{snapshot.remainingPlayers}<em> / {snapshot.totalPlayers}</em></>}</strong><small>{isUpcoming ? "Участники на старте" : "Осталось / всего"}</small></div>
+        <div className="royal-clock-stat royal-clock-stat-break"><span>{isUpcoming ? "Старт турнира" : "До перерыва"}</span><strong>{isUpcoming ? startTime : breakIn === null ? "—" : breakIn === 0 ? "Сейчас" : clockText(breakIn)}</strong><small>{isUpcoming ? startDate : breakIn === null ? "Перерывов нет" : "По структуре турнира"}</small></div>
       </footer>
     </div>
   </div>;
@@ -84,12 +88,13 @@ function LevelEditor({ levels, onChange, disabled }: { levels: BlindLevel[]; onC
   </div>;
 }
 
-export function TournamentConsole({ tournamentId, title, format, initial, screenMode }: { tournamentId: number; title: string; format: string; initial: ClockSnapshot; screenMode: boolean }) {
+export function TournamentConsole({ tournamentId, title, format, startsAt, initial, screenMode }: { tournamentId: number; title: string; format: string; startsAt: string; initial: ClockSnapshot; screenMode: boolean }) {
   const [snapshot, setSnapshot] = useState(initial);
   const [receivedAt, setReceivedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [levels, setLevels] = useState(initial.levels);
   const [error, setError] = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [pending, startTransition] = useTransition();
   const elapsedSeconds = snapshot.elapsedSeconds + (snapshot.running ? Math.max(0, Math.floor((now - receivedAt) / 1000)) : 0);
 
@@ -99,6 +104,12 @@ export function TournamentConsole({ tournamentId, title, format, initial, screen
     const poll = window.setInterval(() => { getClockSnapshot(tournamentId).then((fresh) => { accept(fresh); setError((current) => current?.startsWith("Связь с сервером") ? null : current); }).catch(() => setError("Связь с сервером прервалась. Время уточняется…")); }, 5000);
     return () => { window.clearInterval(tick); window.clearInterval(poll); };
   }, [tournamentId, accept]);
+  useEffect(() => {
+    if (!screenMode) return;
+    const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, [screenMode]);
 
   function run(command: ClockCommand) {
     startTransition(async () => {
@@ -114,14 +125,14 @@ export function TournamentConsole({ tournamentId, title, format, initial, screen
   }
 
   if (screenMode) return <main className="royal-tv-page">
-    <Stage title={title} format={format} snapshot={snapshot} elapsedSeconds={elapsedSeconds} screenMode />
-    <button type="button" className="royal-tv-fullscreen" onClick={() => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }} aria-label="На весь экран" title="На весь экран"><Maximize2 className="h-5 w-5" /></button>
+    <Stage title={title} format={format} startsAt={startsAt} snapshot={snapshot} elapsedSeconds={elapsedSeconds} screenMode />
+    <button type="button" className="royal-tv-fullscreen" onClick={() => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }} aria-label={isFullscreen ? "Выйти из полного экрана" : "На весь экран"} title={isFullscreen ? "Выйти из полного экрана" : "На весь экран"}>{isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}<span>{isFullscreen ? "Выйти из полного экрана" : "На весь экран"}</span></button>
     {error && <p className="royal-tv-error" role="alert">{error}</p>}
   </main>;
 
   return <main className="min-h-screen bg-[#0b0c0a] pb-20 text-[#f4efe6]">
     <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-5"><Link href="/admin/dashboard" className="inline-flex items-center gap-2 text-sm text-[#b7ad9e] hover:text-[var(--accent)]"><ArrowLeft className="h-4 w-4" /> К турнирам</Link><a href={`/admin/tournament/${tournamentId}?screen=1`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/50 px-5 py-2.5 text-sm text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[#17130b]"><MonitorPlay className="h-4 w-4" /> Экран для зала</a></div>
-    <div className="mx-auto max-w-7xl px-6"><Stage title={title} format={format} snapshot={snapshot} elapsedSeconds={elapsedSeconds} screenMode={false} /></div>
+    <div className="mx-auto max-w-7xl px-6"><Stage title={title} format={format} startsAt={startsAt} snapshot={snapshot} elapsedSeconds={elapsedSeconds} screenMode={false} /></div>
     <div className="mx-auto grid max-w-7xl min-w-0 gap-8 px-6 pt-8 lg:grid-cols-[.75fr_1.25fr]">
       <section className="min-w-0 rounded-2xl border border-white/10 bg-[#171815] p-6"><p className="text-[10px] uppercase tracking-[.22em] text-[var(--accent)]">Управление</p><h2 className="royal-editorial mt-3 text-3xl">Таймер турнира</h2><p className="mt-2 text-sm leading-relaxed text-[#a79d8e]">Время сохраняется на сервере и продолжит идти после перезагрузки страницы.</p>
         {snapshot.status === "upcoming" && <p className="mt-4 text-sm text-[var(--accent)]">Сначала запустите турнир через «Ход игры» в панели организатора.</p>}

@@ -22,6 +22,7 @@ export type ClockSnapshot = {
   status: "upcoming" | "live" | "completed";
   totalPlayers: number;
   remainingPlayers: number;
+  approvedPlayers: number;
 };
 
 async function requireAdmin() {
@@ -68,6 +69,7 @@ export async function getClockSnapshot(tournamentId: number): Promise<ClockSnaps
     status: tournament.status,
     totalPlayers: entrants.filter((entry) => entry.status === "playing" || entry.status === "eliminated").length,
     remainingPlayers: entrants.filter((entry) => entry.status === "playing").length,
+    approvedPlayers: entrants.filter((entry) => entry.status === "approved").length,
   };
 }
 

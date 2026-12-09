@@ -20,5 +20,5 @@ export default async function TournamentConsolePage({ params, searchParams }: {
   if (!tournament) notFound();
   const snapshot = await getClockSnapshot(tournamentId);
   const screenMode = (await searchParams).screen === "1";
-  return <TournamentConsole tournamentId={tournamentId} title={tournament.title} format={tournament.format} initial={snapshot} screenMode={screenMode} />;
+  return <TournamentConsole tournamentId={tournamentId} title={tournament.title} format={tournament.format} startsAt={tournament.startsAt} initial={snapshot} screenMode={screenMode} />;
 }

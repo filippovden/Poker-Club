@@ -199,9 +199,42 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .royal-clock-control { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; color: #f4ead9; font-size: .85rem; transition: border-color .2s,background .2s; }
 .royal-clock-control:hover { border-color: var(--accent); background: rgba(212,170,84,.1); }
 .royal-clock-control:disabled { opacity: .4; }
-.royal-tv-fullscreen { position: fixed; z-index: 10; right: 1rem; bottom: 1rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(0,0,0,.4); color: #e9d7b6; opacity: .35; transition: opacity .2s; }
-.royal-tv-fullscreen:hover,.royal-tv-fullscreen:focus-visible { opacity: 1; }
+.royal-tv-fullscreen { position: fixed; z-index: 10; right: 1.25rem; bottom: 1.25rem; display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid rgba(229,194,124,.38); border-radius: 999px; background: rgba(4,17,12,.83); color: #e9d7b6; font-size: .75rem; font-weight: 600; opacity: .8; backdrop-filter: blur(10px); transition: opacity .2s,background .2s; }
+.royal-tv-fullscreen:hover,.royal-tv-fullscreen:focus-visible { opacity: 1; background: rgba(12,33,23,.96); }
 .royal-tv-error { position: fixed; right: 1rem; top: 1rem; z-index: 10; max-width: 18rem; border-radius: .75rem; background: #3b1616; padding: 1rem; color: #ffe1e1; }
+
+/* The hall screen uses one clear focal point and three readable supporting cards. */
+.royal-clock-stage::before { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%,rgba(38,88,57,.15),transparent 44%),linear-gradient(180deg,rgba(0,0,0,.03),rgba(0,0,0,.34)); }
+.royal-clock-photo { background: linear-gradient(90deg,rgba(2,13,9,.94) 0%,rgba(2,13,9,.84) 47%,rgba(2,13,9,.45) 100%),url('/brand/royal63-broadcast-table-v3.jpg') center/cover no-repeat; }
+.royal-clock-stage-screen .royal-clock-content { width: min(100%,2400px); }
+.royal-clock-content { padding: clamp(1.25rem,2.1vw,3rem) clamp(1.25rem,4.4vw,6rem); }
+.royal-clock-header { border-bottom-color: rgba(232,194,117,.18); }
+.royal-clock-status { padding: .65rem 1rem; border: 1px solid rgba(222,192,128,.25); border-radius: 999px; background: rgba(5,16,12,.56); backdrop-filter: blur(12px); }
+.royal-clock-main { padding: clamp(1.25rem,3vh,3rem) 0; }
+.royal-broadcast-heading { position: relative; z-index: 1; }
+.royal-clock-title { max-width: min(100%,25ch); margin-top: .5rem; color: #f8f2e7; font-family: var(--font-display),sans-serif; font-size: clamp(2rem,3.3vw,4.5rem); font-weight: 600; letter-spacing: -.05em; text-shadow: 0 8px 30px rgba(0,0,0,.45); }
+.royal-broadcast-core { max-width: min(100%,68rem); margin-top: clamp(1.25rem,2.6vh,2.6rem); padding: clamp(1.3rem,2.4vw,2.9rem) clamp(1.2rem,3vw,3.5rem); border: 1px solid rgba(220,184,113,.22); border-radius: clamp(1.25rem,2vw,2rem); background: linear-gradient(150deg,rgba(6,23,17,.83),rgba(6,20,15,.53)); box-shadow: 0 28px 80px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.07); backdrop-filter: blur(8px); }
+.royal-clock-time { margin-top: .3rem; font-size: clamp(6.5rem,13.3vw,15.5rem); font-weight: 500; letter-spacing: -.085em; line-height: .96; text-shadow: 0 8px 50px rgba(0,0,0,.3); }
+.royal-clock-time-line { width: min(100%,52rem); height: 5px; margin-top: clamp(.85rem,1.4vw,1.35rem); border-radius: 999px; overflow: hidden; }
+.royal-broadcast-current { width: 100%; margin-top: clamp(1.3rem,2.4vh,2.4rem); padding-top: clamp(1.1rem,1.8vw,2rem); border-top: 1px solid rgba(224,188,119,.19); }
+.royal-broadcast-current strong { margin-top: .25rem; color: #fff7e6; font-size: clamp(3.2rem,4.5vw,6rem); font-weight: 600; }
+.royal-broadcast-current small { font-size: clamp(.75rem,.9vw,1rem); }
+.royal-clock-footer { gap: clamp(.65rem,1.35vw,1.5rem); border: 0; padding: 0; }
+.royal-clock-stat { min-height: clamp(8.5rem,10vw,12rem); justify-content: center; gap: .55rem; padding: clamp(.85rem,1.4vw,1.5rem); border: 1px solid rgba(222,187,115,.19); border-radius: 1.15rem; background: linear-gradient(160deg,rgba(7,25,18,.83),rgba(4,15,12,.72)); box-shadow: inset 0 1px rgba(255,255,255,.04); }
+.royal-clock-stat + .royal-clock-stat { border-left: 1px solid rgba(222,187,115,.19); }
+.royal-clock-stat strong { color: #f8f1e4; font-size: clamp(2.1rem,3.2vw,4rem); font-weight: 600; }
+.royal-clock-stat small { color: #c9bba1; }
+.royal-clock-stage-control .royal-broadcast-core { max-width: 48rem; }
+.royal-clock-stage-control .royal-clock-time { font-size: clamp(5rem,11vw,10rem); }
+.royal-clock-stage-control .royal-clock-footer { margin-top: 1.25rem; }
+@media(max-height:800px) and (min-width:681px) {
+  .royal-clock-stage-screen .royal-clock-content { padding-top: 1rem; padding-bottom: 1rem; }
+  .royal-clock-stage-screen .royal-clock-main { padding: .7rem 0; }
+  .royal-clock-stage-screen .royal-broadcast-core { margin-top: .6rem; padding-top: .8rem; padding-bottom: .8rem; }
+  .royal-clock-stage-screen .royal-clock-time { font-size: clamp(5.5rem,11vw,10rem); }
+  .royal-clock-stage-screen .royal-broadcast-current { margin-top: .7rem; padding-top: .7rem; }
+  .royal-clock-stage-screen .royal-clock-stat { min-height: 6rem; }
+}
 @media(max-width:680px) {
   .royal-clock-stage-screen { min-height: 100dvh; }
   .royal-clock-stage-control { min-height: 580px; }
@@ -219,4 +252,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .royal-clock-stat-break { border-left: 0 !important; }
   .royal-clock-stat strong { font-size: clamp(1.2rem,5vw,2rem); }
   .royal-clock-stat small { line-height: 1.2; }
+  .royal-broadcast-core { padding: 1.4rem 1rem; border-radius: 1.25rem; }
+  .royal-clock-time,.royal-clock-stage-control .royal-clock-time { font-size: clamp(4.5rem,18vw,7.5rem); }
+  .royal-broadcast-current strong,.royal-clock-stage-control .royal-broadcast-current strong { font-size: clamp(2.4rem,9vw,4rem); }
+  .royal-clock-stat { min-height: 6.5rem; padding: .8rem .55rem; }
+  .royal-clock-stat-break { border-left: 1px solid rgba(222,187,115,.19) !important; border-top: 1px solid rgba(222,187,115,.19); padding-top: .8rem; }
 }
